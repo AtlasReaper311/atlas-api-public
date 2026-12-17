@@ -66,3 +66,21 @@ test("public projection recalculates counts after filtering", () => {
   assert.deepEqual(result.levelCounts, { success: 1 });
   assert.equal(result.events[0].title, "Push to AtlasReaper311/atlas-api-public");
 });
+
+test("public projection can be limited to one UTC day", () => {
+  const result = publicEventProjection(
+    {
+      events: [
+        { level: "info", dialect: "github", title: "Push to AtlasReaper311/atlas-api-public", ts: "2026-07-21T00:30:00Z" },
+        { level: "info", dialect: "github", title: "Push to AtlasReaper311/atlas-api-public", ts: "2026-07-20T23:30:00Z" },
+        { level: "info", dialect: "github", title: "Push to AtlasReaper311/atlas-api-public", ts: "2026-07-19T12:00:00Z" },
+      ],
+    },
+    200,
+    [],
+    "2026-07-20",
+  );
+
+  assert.equal(result.total, 1);
+  assert.equal(result.events[0].ts, "2026-07-20T23:30:00Z");
+});

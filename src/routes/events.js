@@ -48,6 +48,11 @@ function candidates(event) {
   return [...found];
 }
 
+// The upstream page is filtered down to public events afterwards, so it must be
+// requested at full size. With 50 raw events the public result was about 20,
+// and a busy day pushed yesterday out of the window entirely.
+const MAX_PUBLIC_EVENTS = 200;
+
 function identitiesArePublic(event) {
   const identities = candidates(event);
   return identities.length === 0 || identities.every((identity) => PUBLIC_IDENTITIES.has(identity));
@@ -83,11 +88,12 @@ function sanitizeEvent(event) {
   };
 }
 
-export function publicEventProjection(document, limit = 50, levels = []) {
+export function publicEventProjection(document, limit = 50, levels = [], day = null) {
   const allowedLevels = new Set(levels);
   const events = (Array.isArray(document?.events) ? document.events : [])
     .filter(isPublicEvent)
     .filter((event) => allowedLevels.size === 0 || allowedLevels.has(event.level))
+    .filter((event) => !day || String(event?.ts || "").startsWith(day))
     .map(sanitizeEvent);
   const sliced = events.slice(0, limit);
   const levelCounts = {};
@@ -110,8 +116,13 @@ export async function handlePublicEvents(request, env) {
   const url = new URL(request.url);
   const requested = Number(url.searchParams.get("limit") || 10);
   const limit = Number.isFinite(requested)
-    ? Math.max(1, Math.min(50, Math.floor(requested)))
+    ? Math.max(1, Math.min(MAX_PUBLIC_EVENTS, Math.floor(requested)))
     : 10;
+  // A UTC day (YYYY-MM-DD) lets a consumer such as the morning digest ask for
+  // exactly the day it reports on instead of whatever the newest page holds.
+  const dayParam = url.searchParams.get("day");
+  const day = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null;
+  if (dayParam && !day) return errorResponse(400, "day must be YYYY-MM-DD");
   const levels = url.searchParams
     .getAll("level")
     .filter((level) => ["success", "info", "warning", "failure"].includes(level));
@@ -119,7 +130,7 @@ export async function handlePublicEvents(request, env) {
   let upstream;
   try {
     upstream = await env.ATLAS_NOTIFY.fetch(
-      "https://atlas-notify/notify/recent?limit=50",
+      `https://atlas-notify/notify/recent?limit=${MAX_PUBLIC_EVENTS}`,
       { signal: AbortSignal.timeout(5000) },
     );
   } catch {
@@ -131,7 +142,7 @@ export async function handlePublicEvents(request, env) {
   }
 
   const document = await upstream.json();
-  return json(publicEventProjection(document, limit, levels), 200, {
+  return json(publicEventProjection(document, limit, levels, day), 200, {
     "cache-control": "public, max-age=60",
   });
 }
