@@ -382,6 +382,125 @@ test("cron marks a silent sentinel down and alerts exactly once", async () => {
   assert.equal(stored.overall, "down");
 });
 
+function quietFetch() {
+  fetchHandler = (url) =>
+    url.pathname === "/health"
+      ? jsonResponse({ ok: true, chunks: 340 })
+      : jsonResponse({});
+}
+
+async function expireQuiet(env) {
+  const state = JSON.parse(await env.ATLAS_PUBLIC_KV.get("infra:state:v1"));
+  state.quiet_until = new Date(Date.now() - 60_000).toISOString();
+  await env.ATLAS_PUBLIC_KV.put("infra:state:v1", JSON.stringify(state));
+}
+
+test("silence inside a quiet window is an info machine_silent event, not a failure", async () => {
+  const env = makeEnv();
+  quietFetch();
+  const old = okReport({
+    ts: new Date(Date.now() - 3600_000).toISOString(),
+    quiet_until: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  await call(env, "/v1/infra/report", postJson(old, "infra-key"));
+  env.notifications.length = 0;
+
+  await runCron(env);
+  await runCron(env);
+
+  assert.equal(env.notifications.filter((n) => n.level === "failure").length, 0);
+  const quiet = env.notifications.filter((n) => n.machine_silent === true);
+  assert.equal(quiet.length, 1);
+  assert.equal(quiet[0].level, "info");
+  const stored = JSON.parse(await env.ATLAS_PUBLIC_KV.get("infra:state:v1"));
+  assert.equal(stored.stale, true);
+  assert.equal(stored.silence_kind, "quiet");
+});
+
+test("a quiet silence that outlives its window fails once", async () => {
+  const env = makeEnv();
+  quietFetch();
+  const old = okReport({
+    ts: new Date(Date.now() - 3600_000).toISOString(),
+    quiet_until: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  await call(env, "/v1/infra/report", postJson(old, "infra-key"));
+  await runCron(env);
+  env.notifications.length = 0;
+
+  await expireQuiet(env);
+  await runCron(env);
+  await runCron(env);
+
+  const failures = env.notifications.filter((n) => n.level === "failure");
+  assert.equal(failures.length, 1);
+  assert.match(failures[0].title, /silent/i);
+  assert.equal(failures[0].machine_silent, undefined);
+});
+
+test("quiet_until is clamped to twelve hours and ignored when invalid or past", async () => {
+  const env = makeEnv();
+  const far = new Date(Date.now() + 48 * 3600_000).toISOString();
+  await call(env, "/v1/infra/report", postJson(okReport({ quiet_until: far }), "infra-key"));
+  let stored = JSON.parse(await env.ATLAS_PUBLIC_KV.get("infra:state:v1"));
+  const ahead = Date.parse(stored.quiet_until) - Date.now();
+  assert.ok(ahead > 11 * 3600_000 && ahead <= 12 * 3600_000);
+
+  for (const bad of ["not a date", new Date(Date.now() - 1000).toISOString(), 5, null]) {
+    await call(env, "/v1/infra/report", postJson(okReport({ quiet_until: bad }), "infra-key"));
+    stored = JSON.parse(await env.ATLAS_PUBLIC_KV.get("infra:state:v1"));
+    assert.equal(stored.quiet_until, null);
+  }
+});
+
+test("ollama down inside a quiet window is held back as info", async () => {
+  const env = makeEnv();
+  await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
+  env.notifications.length = 0;
+
+  const gaming = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
+  gaming.checks.ollama = { ok: false, latency_ms: null, detail: "connection refused" };
+  await call(env, "/v1/infra/report", postJson(gaming, "infra-key"));
+  await call(env, "/v1/infra/report", postJson(gaming, "infra-key"));
+
+  assert.equal(env.notifications.length, 1);
+  assert.equal(env.notifications[0].level, "info");
+  assert.equal(env.notifications[0].machine_silent, true);
+});
+
+test("ollama still down after the quiet window warns once", async () => {
+  const env = makeEnv();
+  await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
+  const gaming = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
+  gaming.checks.ollama = { ok: false, latency_ms: null, detail: "connection refused" };
+  await call(env, "/v1/infra/report", postJson(gaming, "infra-key"));
+  env.notifications.length = 0;
+
+  const after = okReport();
+  after.checks.ollama = { ok: false, latency_ms: null, detail: "connection refused" };
+  await call(env, "/v1/infra/report", postJson(after, "infra-key"));
+  await call(env, "/v1/infra/report", postJson(after, "infra-key"));
+
+  assert.equal(env.notifications.length, 1);
+  assert.equal(env.notifications[0].level, "warning");
+  assert.equal(env.notifications[0].machine_silent, undefined);
+});
+
+test("another failing check during a quiet window still alerts normally", async () => {
+  const env = makeEnv();
+  await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
+  env.notifications.length = 0;
+
+  const bad = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
+  bad.checks.ollama = { ok: false, latency_ms: null, detail: "off" };
+  bad.checks.corpus_health = { ok: false, latency_ms: null, detail: "502" };
+  await call(env, "/v1/infra/report", postJson(bad, "infra-key"));
+
+  assert.equal(env.notifications.length, 1);
+  assert.equal(env.notifications[0].level, "warning");
+  assert.equal(env.notifications[0].machine_silent, undefined);
+});
+
 // ------------------------------------------------------------------ //
 // RAG pipeline                                                        //
 // ------------------------------------------------------------------ //
