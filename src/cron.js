@@ -22,6 +22,7 @@
 import { nowIso } from "./lib/http.js";
 import { notify } from "./lib/notify.js";
 import { quietActive, readState, staleAfterMs, STATE_KEY } from "./routes/infra.js";
+import { runDigestFallback } from "./lib/digest-fallback.js";
 import { runEstatePass } from "./lib/status.js";
 import { runReliabilityPass } from "./routes/reliability.js";
 
@@ -113,4 +114,11 @@ export async function runCron(env) {
   // Third job, strictly after the probes: derive reliability verdicts from
   // the counters just written. Its failure never blocks the probe pipeline.
   await runReliabilityPass(env, snapshot);
+  // Fourth job: when Core is off the Hermes digest cannot run, so post an
+  // edge summary once. Never blocks or fails the pass.
+  try {
+    await runDigestFallback(env);
+  } catch (err) {
+    console.log("digest fallback failed:", err.message);
+  }
 }
