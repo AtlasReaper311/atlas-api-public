@@ -684,6 +684,42 @@ test("uptime buckets accumulate across cron passes", async () => {
   assert.equal(doc.components.corpus[today].total, 2);
 });
 
+test("failed quiet-aware probes inside a quiet window are left out of uptime", async () => {
+  const env = makeEnv();
+  fetchHandler = () => jsonResponse({}, 500);
+  const old = okReport({
+    ts: new Date(Date.now() - 3600_000).toISOString(),
+    quiet_until: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  await call(env, "/v1/infra/report", postJson(old, "infra-key"));
+  await runCron(env);
+  const doc = JSON.parse(await env.ATLAS_PUBLIC_KV.get("uptime:days:v1"));
+  const today = new Date().toISOString().slice(0, 10);
+  for (const name of ["machine", "corpus"]) {
+    assert.equal(doc.components[name][today], undefined, name);
+  }
+  // Components the quiet window does not explain still count.
+  assert.equal(doc.components.registry[today].total, 1);
+});
+
+test("the same failures count once the quiet window has ended", async () => {
+  const env = makeEnv();
+  fetchHandler = () => jsonResponse({}, 500);
+  const old = okReport({
+    ts: new Date(Date.now() - 3600_000).toISOString(),
+    quiet_until: new Date(Date.now() + 3600_000).toISOString(),
+  });
+  await call(env, "/v1/infra/report", postJson(old, "infra-key"));
+  const state = JSON.parse(await env.ATLAS_PUBLIC_KV.get("infra:state:v1"));
+  state.quiet_until = new Date(Date.now() - 60_000).toISOString();
+  await env.ATLAS_PUBLIC_KV.put("infra:state:v1", JSON.stringify(state));
+  await runCron(env);
+  const doc = JSON.parse(await env.ATLAS_PUBLIC_KV.get("uptime:days:v1"));
+  const today = new Date().toISOString().slice(0, 10);
+  assert.equal(doc.components.machine[today].total, 1);
+  assert.equal(doc.components.machine[today].ok, 0);
+});
+
 test("slo serves per-day counters with an honest window label", async () => {
   const env = makeEnv();
   fetchHandler = (url) =>
