@@ -880,3 +880,53 @@ test("badge geometry stays well formed for varied messages", () => {
     assert.ok(!svg.includes("NaN"));
   }
 });
+
+// ------------------------------------------------------------------ //
+// Morning digest fallback (Core off)
+// ------------------------------------------------------------------ //
+
+function digestEnv(events, stale = true) {
+  const env = makeEnv();
+  env.ATLAS_NOTIFY = {
+    fetch: async (url, init) => {
+      if (init && init.body) {
+        env.notifications.push(JSON.parse(init.body));
+        return jsonResponse({ ok: true });
+      }
+      return jsonResponse({ ok: true, events });
+    },
+  };
+  env.ATLAS_PUBLIC_KV.store.set(
+    "infra:state:v1",
+    JSON.stringify({ machine: "core", stale, overall: stale ? "down" : "ok", last_report_at: new Date().toISOString() }),
+  );
+  return env;
+}
+
+const DIGEST_EVENTS = [
+  { ts: "2026-12-16T10:00:00Z", level: "failure", attention: "needs_you", title: "Deploy failed: x" },
+  { ts: "2026-12-16T11:00:00Z", level: "info", attention: "informational", title: "Push" },
+  { ts: "2026-12-17T01:00:00Z", level: "info", attention: "informational", title: "Today" },
+];
+
+test("digest fallback posts one summary of yesterday when Core is silent", async () => {
+  const { runDigestFallback } = await import("../src/lib/digest-fallback.js");
+  const env = digestEnv(DIGEST_EVENTS);
+  const now = new Date("2026-12-17T11:40:00Z");
+  assert.equal(await runDigestFallback(env, now), "posted");
+  assert.equal(await runDigestFallback(env, now), "already_posted");
+  const posts = env.notifications.filter((n) => n.signal_class === "digest");
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].title, "Morning digest (fallback) · 16 Dec");
+  assert.match(posts[0].message, /2 events: 1 failure/);
+  assert.match(posts[0].message, /Deploy failed: x/);
+});
+
+test("digest fallback stays quiet when Core is up or outside the window", async () => {
+  const { runDigestFallback } = await import("../src/lib/digest-fallback.js");
+  const up = digestEnv(DIGEST_EVENTS, false);
+  assert.equal(await runDigestFallback(up, new Date("2026-12-17T11:40:00Z")), "core_up");
+  const early = digestEnv(DIGEST_EVENTS);
+  assert.equal(await runDigestFallback(early, new Date("2026-12-17T11:00:00Z")), "outside_window");
+  assert.equal(early.notifications.length, 0);
+});
