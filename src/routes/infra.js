@@ -35,6 +35,28 @@ export async function readState(env) {
   }
 }
 
+export const QUIET_MAX_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * Planned quiet window. The sentinel may add `quiet_until` (ISO) to a
+ * report when the owner has switched the machine into a planned quiet
+ * mode, for example gaming with the GPU stack off. The edge clamps it to
+ * twelve hours ahead so a stuck flag can never silence alerts for long.
+ * Missing, invalid or past values mean no quiet window.
+ */
+export function parseQuietUntil(value, nowMs = Date.now()) {
+  if (typeof value !== "string") return null;
+  const at = Date.parse(value);
+  if (!Number.isFinite(at) || at <= nowMs) return null;
+  return new Date(Math.min(at, nowMs + QUIET_MAX_MS)).toISOString();
+}
+
+export function quietActive(state, nowMs = Date.now()) {
+  if (!state || !state.quiet_until) return false;
+  const at = Date.parse(state.quiet_until);
+  return Number.isFinite(at) && at > nowMs;
+}
+
 export function staleAfterMs(env) {
   return Number(env.STALE_AFTER_SECONDS || "1200") * 1000;
 }
@@ -62,6 +84,13 @@ function deriveState(report, prev) {
   const overall = overallFrom(report.checks);
   const now = nowIso();
   const unchanged = prev && prev.overall === overall && !prev.stale;
+  const quietUntil = parseQuietUntil(report.quiet_until);
+  // During a planned quiet window an ollama-only failure is expected
+  // (GPU stack off, WSL and corpus still up). Any other failing check
+  // is a real fault and alerts as normal.
+  const failing = CHECKS.filter((name) => !report.checks[name].ok);
+  const quietSuppressed =
+    Boolean(quietUntil) && failing.length === 1 && failing[0] === "ollama";
   return {
     overall,
     stale: false,
@@ -78,6 +107,8 @@ function deriveState(report, prev) {
         },
       ]),
     ),
+    quiet_until: quietUntil,
+    quiet_suppressed: quietSuppressed,
     last_report_at: report.ts || now,
     last_ok_at: overall === "ok" ? now : (prev?.last_ok_at ?? null),
     since: unchanged ? prev.since : now,
@@ -116,7 +147,11 @@ async function alertOnTransition(env, prev, next, report) {
     );
   }
 
-  if (prevOverall === next.overall) return;
+  // A degraded alert that was held back for a quiet window must still
+  // fire once if the window ends with the fault still present.
+  const quietExpired =
+    Boolean(prev?.quiet_suppressed) && !next.quiet_suppressed && next.overall !== "ok";
+  if (prevOverall === next.overall && !quietExpired) return;
 
   if (next.overall === "ok") {
     await notify(
@@ -126,6 +161,18 @@ async function alertOnTransition(env, prev, next, report) {
         title: "Infra health recovered",
         message: `all ${CHECKS.length} checks passing on ${next.machine}`,
         fields: { previously: prevOverall },
+      },
+      "infra_health",
+    );
+  } else if (next.overall === "degraded" && next.quiet_suppressed) {
+    await notify(
+      env,
+      {
+        level: "info",
+        title: "Infra health: machine quiet",
+        message: `ollama is off on ${next.machine} during a planned quiet window until ${next.quiet_until}`,
+        fields: { quiet_until: next.quiet_until },
+        machine_silent: true,
       },
       "infra_health",
     );
@@ -217,6 +264,7 @@ export async function handleInfraStatus(_request, env) {
     last_report_at: state.last_report_at,
     last_ok_at: state.last_ok_at,
     since: state.since,
+    quiet_until: quietActive(state) ? state.quiet_until : null,
     generated_at: nowIso(),
   });
 }
