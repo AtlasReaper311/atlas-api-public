@@ -35,6 +35,9 @@ export async function readState(env) {
   }
 }
 
+// With the GPU stack off, Ollama is down and corpus_health, which calls it,
+// goes with it. corpus_search can stay up. Nothing else is expected to fail.
+export const QUIET_EXPECTED_FAILURES = Object.freeze(["ollama", "corpus_health"]);
 export const QUIET_MAX_MS = 12 * 60 * 60 * 1000;
 
 /**
@@ -85,12 +88,14 @@ function deriveState(report, prev) {
   const now = nowIso();
   const unchanged = prev && prev.overall === overall && !prev.stale;
   const quietUntil = parseQuietUntil(report.quiet_until);
-  // During a planned quiet window an ollama-only failure is expected
-  // (GPU stack off, WSL and corpus still up). Any other failing check
+  // During a planned quiet window an Ollama failure, with the corpus
+  // health check that depends on it, is expected (GPU stack off). Any other failing check
   // is a real fault and alerts as normal.
   const failing = CHECKS.filter((name) => !report.checks[name].ok);
   const quietSuppressed =
-    Boolean(quietUntil) && failing.length === 1 && failing[0] === "ollama";
+    Boolean(quietUntil) &&
+    failing.includes("ollama") &&
+    failing.every((name) => QUIET_EXPECTED_FAILURES.includes(name));
   return {
     overall,
     stale: false,

@@ -486,6 +486,34 @@ test("ollama still down after the quiet window warns once", async () => {
   assert.equal(env.notifications[0].machine_silent, undefined);
 });
 
+test("ollama plus the corpus health check that depends on it is held back in a quiet window", async () => {
+  const env = makeEnv();
+  await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
+  env.notifications.length = 0;
+
+  const gaming = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
+  gaming.checks.ollama = { ok: false, latency_ms: null, detail: "off" };
+  gaming.checks.corpus_health = { ok: false, latency_ms: null, detail: "ollama unreachable" };
+  await call(env, "/v1/infra/report", postJson(gaming, "infra-key"));
+
+  assert.equal(env.notifications.length, 1);
+  assert.equal(env.notifications[0].level, "info");
+  assert.equal(env.notifications[0].machine_silent, true);
+});
+
+test("corpus health failing alone in a quiet window still alerts", async () => {
+  const env = makeEnv();
+  await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
+  env.notifications.length = 0;
+
+  const bad = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
+  bad.checks.corpus_health = { ok: false, latency_ms: null, detail: "502" };
+  await call(env, "/v1/infra/report", postJson(bad, "infra-key"));
+
+  assert.equal(env.notifications.length, 1);
+  assert.equal(env.notifications[0].level, "warning");
+});
+
 test("another failing check during a quiet window still alerts normally", async () => {
   const env = makeEnv();
   await call(env, "/v1/infra/report", postJson(okReport(), "infra-key"));
@@ -493,7 +521,7 @@ test("another failing check during a quiet window still alerts normally", async 
 
   const bad = okReport({ quiet_until: new Date(Date.now() + 3600_000).toISOString() });
   bad.checks.ollama = { ok: false, latency_ms: null, detail: "off" };
-  bad.checks.corpus_health = { ok: false, latency_ms: null, detail: "502" };
+  bad.checks.corpus_search = { ok: false, latency_ms: null, detail: "502" };
   await call(env, "/v1/infra/report", postJson(bad, "infra-key"));
 
   assert.equal(env.notifications.length, 1);
