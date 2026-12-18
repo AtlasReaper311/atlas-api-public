@@ -462,7 +462,7 @@ export function buildOpenApi() {
             "Accepts hourly query summaries from atlas-corpus. Bearer-authenticated; documented for completeness, not for public use.",
           security: [{ bearer: [] }],
           responses: {
-            200: { description: "Stored, and relayed to Discord when the hour had activity" },
+            200: { description: "Stored for the site card; not relayed to Discord" },
             401: { description: "Missing or wrong bearer key" },
             422: { description: "Summary fails shape validation" },
           },
