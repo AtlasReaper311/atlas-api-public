@@ -554,15 +554,13 @@ test("rag report requires its own bearer key", async () => {
   );
 });
 
-test("an active hour stores and relays to rag_queries", async () => {
+test("an active hour stores the summary and does not post to Discord", async () => {
   const env = makeEnv();
   const res = await call(env, "/v1/rag/report", postJson(summary(3), "rag-key"));
   const body = await res.json();
-  assert.equal(body.relayed, true);
-  assert.equal(env.notifications.length, 1);
-  assert.equal(env.notifications[0].signal_class, "rag_queries");
-  assert.match(env.notifications[0].title, /3/);
-  assert.match(env.notifications[0].message, /tunnel/);
+  assert.equal(body.relayed, false);
+  assert.equal(env.notifications.length, 0);
+  assert.ok(await env.ATLAS_PUBLIC_KV.get("rag:stats:v1"));
 });
 
 test("a quiet hour updates the card and stays out of Discord", async () => {
