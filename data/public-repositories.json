@@ -2,7 +2,7 @@
   "schema": "atlas-public-repositories/v2",
   "owner": "AtlasReaper311",
   "repository_count": 35,
-  "inventory_fingerprint": "sha256:d9356aa4fb717c865a9fb815139562e1da7def171609b674e8123105c936c501",
+  "inventory_fingerprint": "sha256:c3fa68589eb5d18568b55e9e5c0f4b8894ac931855e4ba4cdae34fdde1791907",
   "repositories": [
     {
       "name": ".github",
@@ -678,7 +678,7 @@
       "html_url": "https://github.com/AtlasReaper311/specular-telemetry",
       "description": "Local FastAPI and Cloudflare edge pipeline exposing bounded SPECULAR-CORE hardware and Ollama telemetry to Atlas Systems.",
       "homepage": "https://atlas-systems.uk",
-      "language": "Python",
+      "language": "JavaScript",
       "topics": [
         "atlas-systems",
         "cloudflare-workers",
