@@ -22,7 +22,6 @@ import {
   bearerOk,
   nowIso,
 } from "../lib/http.js";
-import { notify } from "../lib/notify.js";
 
 export const RAG_KEY = "rag:stats:v1";
 
@@ -37,7 +36,7 @@ function validateSummary(s) {
   return null;
 }
 
-export async function handleRagReport(request, env, ctx) {
+export async function handleRagReport(request, env) {
   if (!bearerOk(request, env.RAG_REPORT_KEY)) {
     return errorResponse(401, "unauthorised");
   }
@@ -75,28 +74,9 @@ export async function handleRagReport(request, env, ctx) {
 
   await env.ATLAS_PUBLIC_KV.put(RAG_KEY, JSON.stringify(doc));
 
-  const relayed = doc.count > 0;
-  if (relayed) {
-    ctx.waitUntil(
-      notify(
-        env,
-        {
-          level: "info",
-          title: `RAG queries, last hour: ${doc.count}`,
-          message: doc.top_terms.length
-            ? "top terms: " +
-              doc.top_terms.map((t) => `${t.term} (${t.count})`).join(", ")
-            : "no recurring terms this hour",
-          fields: {
-            window: `${doc.window_start} to ${doc.window_end}`,
-            today: String(doc.queries_today ?? "n/a"),
-            all_time: String(doc.queries_total ?? "n/a"),
-          },
-        },
-        "rag_queries",
-      ),
-    );
-  }
+  // The hourly summary only updates the site card. It no longer posts to
+  // Discord: the same top terms repeated every hour and were noise.
+  const relayed = false;
 
   return json({ ok: true, stored: true, relayed, generated_at: nowIso() });
 }

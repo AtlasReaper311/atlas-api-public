@@ -25,6 +25,7 @@ export async function notify(env, event, signalClass) {
     title: event.title,
     message: event.message,
     fields: event.fields,
+    machine_silent: event.machine_silent ? true : undefined,
   };
   Object.keys(body).forEach((key) => body[key] === undefined && delete body[key]);
 

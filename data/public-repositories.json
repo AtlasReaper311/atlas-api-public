@@ -1,8 +1,8 @@
 {
   "schema": "atlas-public-repositories/v2",
   "owner": "AtlasReaper311",
-  "repository_count": 35,
-  "inventory_fingerprint": "sha256:d9356aa4fb717c865a9fb815139562e1da7def171609b674e8123105c936c501",
+  "repository_count": 36,
+  "inventory_fingerprint": "sha256:31c0d007644e2ba8733786a195d98d0562f1b1eeb02be387aac4ad7767add449",
   "repositories": [
     {
       "name": ".github",
@@ -588,6 +588,20 @@
       "created_at": "2026-07-02T08:42:42Z"
     },
     {
+      "name": "ramone-uptime-witness",
+      "full_name": "AtlasReaper311/ramone-uptime-witness",
+      "html_url": "https://github.com/AtlasReaper311/ramone-uptime-witness",
+      "description": "GitHub Actions witness that checks Ramone from outside Cloudflare and alerts through atlas-notify",
+      "homepage": null,
+      "language": "Python",
+      "topics": [],
+      "fork": false,
+      "archived": false,
+      "disabled": false,
+      "visibility": "public",
+      "created_at": "2026-12-24T12:25:35Z"
+    },
+    {
       "name": "ramone-voice-trigger",
       "full_name": "AtlasReaper311/ramone-voice-trigger",
       "html_url": "https://github.com/AtlasReaper311/ramone-voice-trigger",
@@ -678,7 +692,7 @@
       "html_url": "https://github.com/AtlasReaper311/specular-telemetry",
       "description": "Local FastAPI and Cloudflare edge pipeline exposing bounded SPECULAR-CORE hardware and Ollama telemetry to Atlas Systems.",
       "homepage": "https://atlas-systems.uk",
-      "language": "Python",
+      "language": "JavaScript",
       "topics": [
         "atlas-systems",
         "cloudflare-workers",

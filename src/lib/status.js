@@ -51,10 +51,20 @@
  */
 
 import { nowIso } from "./http.js";
-import { readState, staleAfterMs } from "../routes/infra.js";
+import { quietActive, readState, staleAfterMs } from "../routes/infra.js";
 
 export const ESTATE_KEY = "estate:latest:v1";
 export const UPTIME_KEY = "uptime:days:v1";
+
+/**
+ * Components that go dark when the owner plans a quiet window (gaming
+ * with the GPU stack off, or the machine powered down). While the
+ * sentinel's quiet_until is active, a failed probe of one of these is
+ * left out of the uptime counters and the recent samples: planned
+ * silence is not downtime. Successful probes still count, so the
+ * percentage is never inflated, and anything past the window counts.
+ */
+export const QUIET_AWARE_COMPONENTS = Object.freeze(["specular", "corpus", "machine"]);
 export const RECENT_PROBE_LIMIT = 6;
 export const SAFE_FAILURE_REASON =
   /^(?:http_[1-5]\d\d|missing_binding|quota_breach|timeout|invalid_health_response|upstream_degraded|probe_error)$/;
@@ -518,6 +528,8 @@ async function accumulateUptime(env, components, checkedAt = nowIso()) {
     doc.recent_probes = {};
   }
 
+  const quiet = quietActive(await readState(env));
+
   const today = checkedAt.slice(0, 10);
   const cutoff = new Date(Date.now() - windowDays * 86400000)
     .toISOString()
@@ -525,6 +537,12 @@ async function accumulateUptime(env, components, checkedAt = nowIso()) {
 
   for (const name of COMPONENTS) {
     const days = (doc.components[name] = doc.components[name] || {});
+    if (quiet && QUIET_AWARE_COMPONENTS.includes(name) && components[name]?.ok !== true) {
+      for (const day of Object.keys(days)) {
+        if (day < cutoff) delete days[day];
+      }
+      continue;
+    }
     const bucket = (days[today] = days[today] || { ok: 0, total: 0 });
     bucket.total += 1;
     const result = components[name];
