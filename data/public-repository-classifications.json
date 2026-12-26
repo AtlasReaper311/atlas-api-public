@@ -29,6 +29,7 @@
     {"lifecycle":"active","provenance":"original","repository":"AtlasReaper311/ollama-rag-kit","runtime_service":false,"scope":"public"},
     {"lifecycle":"production","provenance":"original","repository":"AtlasReaper311/ramone-edge","runtime_service":true,"scope":"internal"},
     {"lifecycle":"active","provenance":"original","repository":"AtlasReaper311/ramone-memory","runtime_service":true,"scope":"internal"},
+    {"lifecycle":"active","provenance":"original","repository":"AtlasReaper311/ramone-uptime-witness","runtime_service":false,"scope":"public"},
     {"lifecycle":"production","provenance":"original","repository":"AtlasReaper311/ramone-voice-trigger","runtime_service":true,"scope":"internal"},
     {"lifecycle":"production","provenance":"original","repository":"AtlasReaper311/site-pulse","runtime_service":true,"scope":"public"},
     {"lifecycle":"production","provenance":"original","repository":"AtlasReaper311/specular-sentinel","runtime_service":true,"scope":"internal"},
@@ -37,9 +38,9 @@
     {"lifecycle":"production","provenance":"original","repository":"AtlasReaper311/status","runtime_service":true,"scope":"public"},
     {"lifecycle":"active","provenance":"original","repository":"AtlasReaper311/worker-meta-kit","runtime_service":false,"scope":"public"}
   ],
-  "repository_count": 35,
+  "repository_count": 36,
   "schema_version": "atlas-public-repository-classifications/projection/v1",
-  "source_fingerprint": "sha256:fbb4172ca2e55070ceb1ac29d6cd7ea1380a9b19f4207da2aa4c1c250a9aacbd",
+  "source_fingerprint": "sha256:5636289d8c6c8d72c6a832505be83f78d7c2a1f8a9e6a696312465bc613cafef",
   "sources": {
     "public_non_runtime": "policy/public-assurance-repositories.json",
     "runtime_registry": "policy/estate-registry.json"

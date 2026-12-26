@@ -35,6 +35,8 @@ jobs:
           git diff --exit-code -- \
             src/routes/docs-interface.generated.js \
             src/routes/docs-icons.generated.js
+      - name: Verify vendored worker-meta-kit files
+        run: python3 scripts/verify_vendored.py --manifest kit/worker-meta-kit-2.1.0.release-manifest.json --dir src/kit --file meta.js
       - name: Lint
         run: npm run lint
       - name: Generate public topology evidence projection
