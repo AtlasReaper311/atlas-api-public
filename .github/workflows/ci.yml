@@ -41,7 +41,7 @@ jobs:
         run: |
           node scripts/project-public-topology-evidence.mjs \
             --write \
-            evidence/topology/2026-07-22T102913Z.json \
+            evidence/topology/2026-12-26T130132Z.json \
             data/estate.manifest.json \
             data/public-repository-classifications.json \
             /tmp/public-topology-evidence.json

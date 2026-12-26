@@ -9,7 +9,7 @@ const PUBLIC_SERVICES = topologyEvidence.components.map((component) => ({
   kind: component.provider_kind === "pages-project" ? "site" : "worker",
 }));
 
-const EVIDENCE_NOW = Date.parse("2026-07-22T11:00:00Z");
+const EVIDENCE_NOW = Date.parse("2026-12-26T13:30:00Z");
 
 function clone(value) {
   return structuredClone(value);
@@ -26,10 +26,10 @@ test("public topology evidence is healthy and fingerprinted", () => {
   assert.equal(result.component_count, 12);
   assert.equal(
     result.report_fingerprint,
-    "sha256:032da61fe3a202ac29eb981210bcafed59d08de59b96f0b2bfcb7e5b4b511541",
+    "sha256:f8c7733a203389ce23c1cce334e5c14ab9e1bfd05ac83acaf9187e0fc1c2a2fd",
   );
   assert.equal(result.privacy.undeclared_identities_redacted, true);
-  assert.equal(result.privacy.redacted_undeclared_observations, 6);
+  assert.equal(result.privacy.redacted_undeclared_observations, 8);
 });
 
 test("service evidence retains only bounded public fields", () => {
@@ -48,7 +48,7 @@ test("service evidence retains only bounded public fields", () => {
     name: "atlas-api-public",
     state: "observed",
     status: "live",
-    version: "1.3.0",
+    version: "1.4.0",
   });
 });
 
@@ -130,7 +130,7 @@ test("evidence older than 30 days fails closed", () => {
     topologyEvidence,
     PUBLIC_SERVICES,
     {
-      nowMs: Date.parse("2026-08-22T10:29:14Z"),
+      nowMs: Date.parse("2027-01-26T13:01:33Z"),
     },
   );
 
