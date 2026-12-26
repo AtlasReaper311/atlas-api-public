@@ -9,8 +9,8 @@ import {
 const NODE_ID = /^node:sha256:[0-9a-f]{64}$/;
 const EDGE_ID = /^edge:sha256:[0-9a-f]{64}$/;
 const REPORT_DIGEST =
-  "sha256:032da61fe3a202ac29eb981210bcafed59d08de59b96f0b2bfcb7e5b4b511541";
-const EVIDENCE_NOW = Date.parse("2026-07-22T11:00:00Z");
+  "sha256:f8c7733a203389ce23c1cce334e5c14ab9e1bfd05ac83acaf9187e0fc1c2a2fd";
+const EVIDENCE_NOW = Date.parse("2026-12-26T13:30:00Z");
 
 test("Trace index exposes only public runtime services", async () => {
   const index = await buildPublicTraceIndex({ nowMs: EVIDENCE_NOW });
@@ -47,7 +47,7 @@ test("one public service returns deterministic source and governance proof", asy
   assert.equal(first.live_topology.state, "healthy");
   assert.equal(first.live_topology.provider_kind, "worker");
   assert.equal(first.live_topology.metadata.name, "atlas-api-public");
-  assert.equal(first.live_topology.metadata.version, "1.3.0");
+  assert.equal(first.live_topology.metadata.version, "1.4.0");
   assert.equal(first.live_topology.report_fingerprint, REPORT_DIGEST);
   assert.deepEqual(
     first.graph.nodes.map((node) => node.node_id),
