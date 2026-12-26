@@ -82,3 +82,8 @@ test("unknown machine API paths remain JSON even when under /v1", async () => {
   assert.equal(response.status, 404);
   assert.match(response.headers.get("content-type"), /application\/json/);
 });
+
+test("the docs 404 header links to the AI section like the main site", async () => {
+  const response = await handleDocsNotFound();
+  assert.match(await response.text(), /href="https:\/\/atlas-systems\.uk\/ai\/"/);
+});

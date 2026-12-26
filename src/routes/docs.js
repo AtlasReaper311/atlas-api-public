@@ -157,6 +157,7 @@ export function handleDocs() {
     <a class="atlas-global-header__link" href="https://atlas-systems.uk/work/">Work</a>
     <a class="atlas-global-header__link" href="https://atlas-systems.uk/writing/">Writing</a>
     <a class="atlas-global-header__link" href="https://atlas-systems.uk/lab/">Lab</a>
+    <a class="atlas-global-header__link" href="https://atlas-systems.uk/ai/">AI</a>
     <a class="atlas-global-header__link" href="https://atlas-systems.uk/systems/">Systems</a>
     <a class="atlas-global-header__link" href="https://atlas-systems.uk/about/">About</a>
   </nav>
@@ -208,6 +209,7 @@ ${endpoints.map(endpointCard).join(String.fromCharCode(10))}
   <a href="https://atlas-systems.uk/work/">Work</a>
   <a href="https://atlas-systems.uk/writing/">Writing</a>
   <a href="https://atlas-systems.uk/lab/">Lab</a>
+  <a href="https://atlas-systems.uk/ai/">AI</a>
   <a href="https://atlas-systems.uk/systems/">Systems</a>
   <a href="https://atlas-systems.uk/about/">About</a>
 </nav>
