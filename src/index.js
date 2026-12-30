@@ -12,7 +12,7 @@ import {
   nowIso,
   secureResponse,
 } from "./lib/http.js";
-import { handleMeta } from "./_meta.js";
+import { handleMeta } from "./kit/meta.js";
 import { META } from "./meta.js";
 import { handleInfraReport, handleInfraStatus } from "./routes/infra.js";
 import { handleRagReport, handleRagStats } from "./routes/rag.js";

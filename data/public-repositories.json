@@ -2,7 +2,7 @@
   "schema": "atlas-public-repositories/v2",
   "owner": "AtlasReaper311",
   "repository_count": 36,
-  "inventory_fingerprint": "sha256:31c0d007644e2ba8733786a195d98d0562f1b1eeb02be387aac4ad7767add449",
+  "inventory_fingerprint": "sha256:2c60db1a83e0a3aa4585d375ecd2809a9795edcf0ec073495148326152462534",
   "repositories": [
     {
       "name": ".github",
@@ -340,7 +340,7 @@
       "html_url": "https://github.com/AtlasReaper311/atlas-model-lab",
       "description": "Experimental neural-network and transformer implementations built from first principles, with reproducible tests and benchmarks.",
       "homepage": "https://atlas-systems.uk",
-      "language": "Python",
+      "language": "HTML",
       "topics": [
         "atlas-systems",
         "llm",
@@ -442,7 +442,7 @@
       "html_url": "https://github.com/AtlasReaper311/atlas-systems",
       "description": "Live source for atlas-systems.uk, the public portfolio and interface for the Atlas Systems technical estate.",
       "homepage": "https://atlas-systems.uk",
-      "language": "JavaScript",
+      "language": "HTML",
       "topics": [
         "atlas-systems",
         "cloudflare-pages",
